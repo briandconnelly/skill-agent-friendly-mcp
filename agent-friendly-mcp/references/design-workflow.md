@@ -227,7 +227,7 @@ Score each run on four things, and report them separately.
 Before charging an unsatisfied fixture to the schema, check that the fixture can be satisfied at all: the prompt, the catalog, the host mode, and the state the run may reach must supply every value its assertions demand.
 A fixture that demands an argument nothing supplies, or a budget its own expected path exceeds, is a fixture defect.
 A satisfiable fixture that no current transcript passes is a finding against the schema, not a flaky test.
-`tests/test_design_workflow_fixture.py` scores hand-written passing and failing traces against the fixture above, so the example itself stays satisfiable.
+[`tests/test_design_workflow_fixture.py`](https://github.com/briandconnelly/skill-agent-friendly-mcp/blob/dev/agent-friendly-mcp/tests/test_design_workflow_fixture.py) scores hand-written passing and failing traces against the fixture above, so the example itself stays satisfiable.
 
 `expect_first_call`, `seeded_call`, `inject_error`, `expect_repair`, `expect_completion`, and `metrics` are **harness declarations, deliberately abbreviated** — they tell the runner what to do, and `inject_error.repair` names only the fields the assertion turns on.
 A `from_result` field must be one the named tool's `outputSchema` publishes; `examples.md` names `slack_lookup_channel` without defining it, so `channel_id` here is this fixture's assumption about that tool, to be checked against the real definition.

@@ -18,7 +18,7 @@ Roots, sampling, logging, and Dynamic Client Registration are deprecated in this
 The extensions framework is formal but demanding: an extension needs a reverse-DNS identifier, its own maintained specification, and negotiation by both peers (declared in `clientCapabilities.extensions` and `server/discover`), so a namespaced `_meta` key remains a private convention until someone does that work.
 This section is the single home for revision-level facts: which revision is baseline, its release status, the tasks-extension version, and what is deprecated or removed.
 Checklist rules and [native-wire-shapes.md](references/native-wire-shapes.md) necessarily restate the mechanics they govern, including a governed surface's deprecation status; for the revision-level frame they cite this section rather than restating it.
-For clients that still speak **2025-11-25**, the binding rules here still govern what you build; the old revision's wire differences and version-bound failure modes are cataloged in the informative [mcp-2025-11-25-compat.md](references/mcp-2025-11-25-compat.md), and `decisions/001-mcp-2026-07-28-rebase.md` records the rebase decision, verified fact sheet, and impact matrix.
+For clients that still speak **2025-11-25**, the binding rules here still govern what you build; the old revision's wire differences and version-bound failure modes are cataloged in the informative [mcp-2025-11-25-compat.md](references/mcp-2025-11-25-compat.md), and [`decisions/001-mcp-2026-07-28-rebase.md`](https://github.com/briandconnelly/skill-agent-friendly-mcp/blob/dev/agent-friendly-mcp/decisions/001-mcp-2026-07-28-rebase.md) records the rebase decision, verified fact sheet, and impact matrix.
 
 ## Where The Recurring Concerns Live
 
@@ -97,13 +97,13 @@ Both read the checklist top to bottom; they differ in which sections they apply 
   Switch to the full walk when the change turns out to be one the full walk is required for.
 
 The focused route narrows the report, not the reading.
-An earlier form read only the named sections and the rules they cite; in the one scenario that tried it (`tests/scenarios.md`, Scenario 11) every reviewer read the whole checklist anyway and the bookkeeping cost more than the full walk.
-A rule that depends on another cites its id, never a bare `§N`, so following a rule's citations reaches everything it leans on; `tests/test_rule_dependencies.py` holds the checklist to that.
+An earlier form read only the named sections and the rules they cite; in the one scenario that tried it ([`tests/scenarios.md`](https://github.com/briandconnelly/skill-agent-friendly-mcp/blob/dev/agent-friendly-mcp/tests/scenarios.md), Scenario 11) every reviewer read the whole checklist anyway and the bookkeeping cost more than the full walk.
+A rule that depends on another cites its id, never a bare `§N`, so following a rule's citations reaches everything it leans on; [`tests/test_rule_dependencies.py`](https://github.com/briandconnelly/skill-agent-friendly-mcp/blob/dev/agent-friendly-mcp/tests/test_rule_dependencies.py) holds the checklist to that.
 This index orients and routes — its one-line summaries aid navigation and never define or override a rule.
 State-handle discipline and long-running-operation contracts are normative in §1/§8 and §7 respectively; consult them there rather than a second copy here.
 Notation: bare `§N` always means a contract-checklist section; `ex§N` means section N of [examples.md](references/examples.md).
 A single rule is cited by its stable id, `` `[section.slug]` `` — `[3.naming]`, `[6.repair-object]` — which resolves to exactly one bullet in contract-checklist.md and survives rewording of that bullet.
-Prefer a rule id over a section reference when you mean one specific rule; `tests/check_rule_ids.py` fails the build if a cited id does not resolve.
+Prefer a rule id over a section reference when you mean one specific rule; [`tests/check_rule_ids.py`](https://github.com/briandconnelly/skill-agent-friendly-mcp/blob/dev/agent-friendly-mcp/tests/check_rule_ids.py) fails the build if a cited id does not resolve.
 
 | § | Section | Section gist | Worked examples |
 | --- | --- | --- | --- |

@@ -1,0 +1,67 @@
+name: publish-runtime
+
+on:
+  push:
+    branches: [dev]
+
+# `dev` holds the source and evidence; `main` holds only the runtime tree built
+# from it, so a clone of the default branch is what an install should fetch.
+
+permissions: {}
+
+jobs:
+  # The checks run here, in the same workflow as the publish, so the publish
+  # job can depend on them for the exact commit being published. A separate
+  # workflow's run would be a different job graph with no dependency edge,
+  # and a commit could reach `main` before -- or despite -- its checks.
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install prek
+        run: uv tool install prek==0.3.11
+      - name: Run prek hooks
+        run: prek run --all-files
+
+  publish:
+    needs: checks
+    # No concurrency group: a group keeps one pending run and evicts it for
+    # the next, so a stale rerun could cancel the dev tip's pending publish.
+    # The script instead publishes only the current dev tip, never
+    # force-pushes, and starts over when another run moved main first.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/build-release-tree.py "$RUNNER_TEMP/release"
+      - name: Commit onto the main branch
+        # `main` keeps its history: each publish is a commit on top of the
+        # previous one, pushed without force, so the prior release stays
+        # addressable (`main~1`). Rolling back therefore moves forward --
+        # `git revert`, or a new commit whose tree is the prior release
+        # (`git restore --source=main~1 -- .` then commit). The script skips
+        # a run whose commit is no longer the tip of dev, so rerunning an
+        # older run cannot restore its tree over a newer release. That holds
+        # only for runs whose workflow already calls the script: a rerun uses
+        # the workflow file of its original commit.
+        # The token reaches git through the environment, never argv or the
+        # clone's remote config.
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.https://github.com/.extraheader
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          export GIT_CONFIG_VALUE_0
+          echo "::add-mask::$GIT_CONFIG_VALUE_0"
+          bash scripts/publish-runtime.sh "$RUNNER_TEMP/release" \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"

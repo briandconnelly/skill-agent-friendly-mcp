@@ -1,0 +1,53 @@
+minimum_prek_version = "0.3.0"
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "trailing-whitespace" },
+  { id = "end-of-file-fixer" },
+  { id = "mixed-line-ending" },
+  { id = "check-merge-conflict" },
+  { id = "check-added-large-files" },
+  { id = "check-yaml" },
+  { id = "check-toml" },
+]
+
+[[repos]]
+repo = "https://github.com/astral-sh/ruff-pre-commit"
+rev = "v0.15.21"
+hooks = [
+  { id = "ruff-check", args = ["--fix"] },
+  { id = "ruff-format" },
+]
+
+[[repos]]
+repo = "meta"
+hooks = [
+  { id = "check-hooks-apply" },
+  { id = "check-useless-excludes" },
+]
+
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "check-skill-frontmatter", name = "Validate SKILL.md frontmatter against agentskills.io spec", language = "python", language_version = "python3", additional_dependencies = ["pyyaml>=6"], entry = "python scripts/check-skill-frontmatter.py", files = "(?:^|/)SKILL\\.md$", pass_filenames = true },
+  { id = "release-tree-tests", name = "release: the release-tree builder's own unit suite passes", language = "system", entry = "uv run --with pytest pytest scripts/tests/test_build_release_tree.py -q", files = "^(scripts/(build-release-tree\\.py|tests/test_build_release_tree\\.py)|agent-friendly-mcp/(SKILL\\.md|references/.*))$", pass_filenames = false },
+  { id = "publish-runtime-tests", name = "release: a stale publish rerun never rolls back main", language = "system", entry = "bash scripts/tests/publish-runtime-test.sh", files = "^(scripts/(publish-runtime\\.sh|tests/publish-runtime-test\\.sh)|\\.github/workflows/publish-runtime\\.yml)$", pass_filenames = false },
+  { id = "check-skill-frontmatter-tests", name = "check-skill-frontmatter: delimiter and field tests", language = "system", entry = "uv run --with pytest --with pyyaml pytest scripts/tests/test_check_skill_frontmatter.py -q", files = "^scripts/(check-skill-frontmatter\\.py|tests/test_check_skill_frontmatter\\.py)$", pass_filenames = false },
+  { id = "validate-mcp-fixtures", name = "agent-friendly-mcp: wire fixtures conform to the outputSchema/error contract", language = "python", language_version = "python3", additional_dependencies = ["jsonschema>=4"], entry = "python agent-friendly-mcp/tests/validate_fixture.py", files = "^agent-friendly-mcp/tests/fixtures/.*\\.json$", pass_filenames = true },
+  { id = "check-mcp-rule-ids", name = "agent-friendly-mcp: rule ids are unique, cited ids resolve, manifest matches", language = "python", language_version = "python3", entry = "python agent-friendly-mcp/tests/check_rule_ids.py", files = "^agent-friendly-mcp/(SKILL\\.md|references/.*\\.md|tests/(scenarios\\.md|check_rule_ids\\.py|rule-ids\\.txt))$", pass_filenames = false },
+  { id = "check-mcp-stale-terms", name = "agent-friendly-mcp: no retired 2025-11-25 protocol taught as current", language = "python", language_version = "python3", entry = "python agent-friendly-mcp/tests/check_stale_terms.py", files = "^agent-friendly-mcp/(SKILL\\.md|references/.*\\.md|tests/(scenarios\\.md|check_stale_terms\\.py))$", pass_filenames = false },
+  { id = "check-mcp-fact-sync", name = "agent-friendly-mcp: shared facts intact at restatement sites (self-testing probes)", language = "python", language_version = "python3", entry = "python agent-friendly-mcp/tests/check_fact_sync.py", files = "^agent-friendly-mcp/(SKILL\\.md|references/examples\\.md|tests/(check_fact_sync|test_check_fact_sync)\\.py)$", pass_filenames = false },
+  { id = "agent-friendly-mcp-tests", name = "agent-friendly-mcp: checker, fixture-validator, and example tests", language = "system", entry = "uv run --with pytest --with jsonschema --with pyyaml pytest agent-friendly-mcp/tests -q", files = "^agent-friendly-mcp/(SKILL\\.md|references/.*\\.md|tests/.*\\.(py|json|txt))$", pass_filenames = false },
+  { id = "shellcheck", name = "shellcheck", language = "system", entry = "shellcheck", files = "^scripts/.*\\.sh$", pass_filenames = true },
+]
+
+[[repos]]
+repo = "https://github.com/rhysd/actionlint"
+rev = "v1.7.12"
+hooks = [{ id = "actionlint" }]
+
+[[repos]]
+repo = "https://github.com/zizmorcore/zizmor-pre-commit"
+rev = "v1.32.0"
+hooks = [{ id = "zizmor" }]
