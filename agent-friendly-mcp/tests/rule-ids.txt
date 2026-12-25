@@ -150,6 +150,7 @@
 8.concise-default
 8.detail-orthogonal
 8.detail-row-count
+8.follow-on-ids
 8.cursor-pagination
 8.cursor-lifetime
 8.native-pagination
@@ -157,6 +158,7 @@
 8.house-pagination
 8.filters
 8.truncation
+8.field-bounds
 8.identifier-roles
 8.per-capability-detail
 8.strip-nulls
