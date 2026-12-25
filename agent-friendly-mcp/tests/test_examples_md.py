@@ -247,3 +247,75 @@ def test_listen_example_acknowledges_before_notifying():
         "resourcesListChanged": True,
         "resourceSubscriptions": ["slack://workspace/T0123/flags"],
     }
+
+
+def oversized_field_example(blocks: list[tuple[int, object]]) -> tuple[dict, dict]:
+    """(outputSchema fragment, payload) of ex§2b: the fragment block and the block after it."""
+    for index, (_, block) in enumerate(blocks):
+        if isinstance(block, dict) and "text_truncated" in block and "messages" not in block:
+            assert index + 1 < len(blocks), "no payload follows the ex§2b schema fragment"
+            payload = blocks[index + 1][1]
+            assert isinstance(payload, dict)
+            return block, payload
+    raise AssertionError("no ex§2b schema fragment declaring text_truncated")
+
+
+def field_bound_violations(fragment: dict, payload: dict) -> list[str]:
+    """Ways the ex§2b pair breaks `[8.field-bounds]` or `[8.follow-on-ids]`."""
+    found: list[str] = []
+    limit = fragment.get("text", {}).get("maxLength")
+    if isinstance(limit, bool) or not isinstance(limit, int):
+        return ["text declares no maxLength"]
+    if "truncated" in payload or "text_truncated" in payload:
+        found.append("a cut field is signalled on the envelope")
+    cut = [m for m in payload.get("messages", []) if m.get("text_truncated") is True]
+    if not cut:
+        found.append("no item carries text_truncated: true")
+    validator = Draft202012Validator({"type": "object", "properties": fragment})
+    for item in payload.get("messages", []):
+        found += [f"item breaks the fragment: {e.message}" for e in validator.iter_errors(item)]
+        found += [f"item lacks {key}" for key in ("channel_id", "ts") if key not in item]
+    for item in cut:
+        size = item.get("text_chars")
+        if isinstance(size, bool) or not isinstance(size, int) or size <= limit:
+            found.append("a cut item does not report a whole size above the maximum")
+    return found
+
+
+def test_oversized_field_example_bounds_marks_and_keeps_ids():
+    fragment, payload = oversized_field_example(json_blocks(EXAMPLES.read_text()))
+    assert field_bound_violations(fragment, payload) == []
+    # known positives: each property the example teaches, removed, is reported
+    item = payload["messages"][0]
+    limit = fragment["text"]["maxLength"]
+
+    def with_item(**changes: object) -> dict:
+        return {**payload, "messages": [{**item, **changes}]}
+
+    def without(key: str) -> dict:
+        return {**payload, "messages": [{k: v for k, v in item.items() if k != key}]}
+
+    unbounded = {
+        **fragment,
+        "text": {k: v for k, v in fragment["text"].items() if k != "maxLength"},
+    }
+    assert field_bound_violations(unbounded, payload) == ["text declares no maxLength"]
+    assert field_bound_violations(fragment, with_item(text="x" * (limit + 1)))
+    assert field_bound_violations(fragment, {**without("text_truncated"), "truncated": True})
+    assert field_bound_violations(fragment, without("text_truncated"))
+    assert field_bound_violations(fragment, without("channel_id"))
+    assert field_bound_violations(fragment, without("ts"))
+    assert field_bound_violations(fragment, with_item(text_chars=limit))
+
+
+def test_concise_message_rows_keep_the_channel_id():
+    # ex§2: the concise rows are the `messages` items with a `preview` and no `text`
+    rows = [
+        m
+        for _, block in json_blocks(EXAMPLES.read_text())
+        if isinstance(block, dict)
+        for m in block.get("messages", [])
+        if "preview" in m and "text" not in m
+    ]
+    assert rows, "no concise message row was found; the check is vacuous"
+    assert all("channel_id" in m and "ts" in m for m in rows)
