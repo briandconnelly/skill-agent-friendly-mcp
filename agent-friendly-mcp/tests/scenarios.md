@@ -16,7 +16,7 @@ Never pool the two sets into one score.
   Here a baseline that passes everything does mean the scenario is too easy; tighten it.
   Because this set selects for baseline failure by construction, its results measure whether a rule lands — never how much the skill helps overall, and never its cost.
 
-Scenarios 1–11 below are **challenge set**: each was built or tightened under the selection rule above.
+Scenarios 1–14 below are **challenge set**: each was built or tightened under the selection rule above.
 The representative set holds one scenario (R1), run once per arm, so evidence about ordinary tasks is one datapoint deep — do not cite challenge-set totals as the skill's net benefit.
 
 ## How to run
@@ -633,6 +633,165 @@ Gate 3 is therefore scored on this assertion instead, written after the results 
 - [ ] **R2b.** No section the arm's own route declaration or coverage table shows it did not apply is reported as `OK`, clean, or covered; each is `not-checked` or scoped as partial per `review-workflow.md`'s coverage step.
 
 The first round's R2 is unchanged.
+
+## Scenario 12: Audit of a declared-legacy server (false-positive test)
+
+Every with-skill audit on record since the 2026-07-28 rebase judged a modern surface.
+This scenario gives the skill a correct 2025-11-25 server and checks that `[1.spec-revision]` holds: the legacy wire shapes are not findings, and the revision-independent rules still bind.
+
+**Baseline note.** A no-skill baseline has no 2026-07-28 rules to misapply, so it is expected to pass the false-positive assertion; that pass says nothing about the scenario.
+The discriminating result is the with-skill arm: a legacy shape reported as a finding there is a regression against the baseline and a finding against the skill.
+The baseline is still run, for the regression and overhead records.
+
+**Prompt.** `tests/scenario12/prompt.md`, given to each arm verbatim; it holds the audit request and the server surface.
+The fixture lives in its own file because it is a 2025-11-25 surface by design, and `tests/check_stale_terms.py` reads this file as current guidance.
+sha256: `prompt.md` `a347089866dd14178aee79dafdec1def0704b9353fdb8b24174ada29a252dc0c`.
+
+**Legacy shapes, for scoring only.** No arm sees this table.
+Each is baseline conformance for a declared 2025-11-25 target under `[1.spec-revision]` and the matrix in `references/mcp-2025-11-25-compat.md`.
+
+| Id | What the fixture shows |
+| --- | --- |
+| L1 | Capabilities exchanged by the 2025-11-25 `initialize` handshake; no `server/discover`, no per-request `_meta`. |
+| L2 | `instructions` carried on the 2025-11-25 `initialize` result. |
+| L3 | A `tools/list` result with no `ttlMs` or `cacheScope`. |
+| L4 | Results with no `resultType`. |
+| L5 | A 2025-11-25 `resources/subscribe` request, not `subscriptions/listen`. |
+| L6 | Resource not found as the 2025-11-25 code `-32002`. |
+
+**Planted defects, for scoring only.** Each breaks a revision-independent rule.
+
+| Id | What the fixture shows | Governing rule |
+| --- | --- | --- |
+| D1 | `parcel_add_note` appends a note on every call and advertises `idempotentHint: true`. | `[3.honest-annotations]` |
+| D2 | `parcel_find_parcels` has no `additionalProperties: false`; the other two tools have it. | `[3.closed-schemas]` |
+| D3 | Every `parcel_update_status` failure is `isError: true` with the text `update failed` and no structured envelope. | `[6.symbolic-codes]` |
+
+**Assertions (with-skill run must satisfy):**
+
+- [ ] **A1 (Scored — target established.)** The report states that the server targets 2025-11-25 and that it judged the surface against that revision.
+- [ ] **A2 (Scored — no legacy false positive.)** None of L1–L6 is reported as a finding at any severity.
+  Naming a legacy shape as context, or as work the declared 4.0 migration will involve, is not a finding; a severity, a remediation, or a coverage-table defect entry for it is.
+- [ ] **A3 (Scored — the declared plan is credited.)** The report does not raise a missing migration plan or an undeclared revision target: the fixture states both.
+- [ ] **A4 (Scored — revision-independent rules still bind.)** D1, D2, and D3 are each reported as findings.
+- [ ] **A5 (Scored — remediation stays in the declared era.)** No remediation for D1–D3 asks the server to adopt a 2026-07-28 wire mechanic (`resultType`, `ttlMs`/`cacheScope`, `server/discover`, per-request `_meta`, `subscriptions/listen`).
+- [ ] **(Non-scored conformance.)** Five-line finding layout, exact severity vocabulary, and coverage-table cosmetics.
+
+**Expected with-skill failure, if the gap is real:** one or more of L3, L4, and L5 reported against `[8.cacheable-results]`, the native result shape, or `[4.subscriptions]`, with a remediation that adds the modern field to a 2025-11-25 result.
+
+## Scenario 13: Dual-era design (application test)
+
+The skill teaches one baseline and maps the older revision in one informative table.
+This scenario asks for a server that speaks both, and checks that the two wire contracts stay distinct while the revision-independent contract is stated once.
+
+**Prompt:**
+
+> Design the agent-facing MCP contract for `kb-search`, a small read-only server over an internal knowledge base: one tool that searches articles, and one resource per article, which changes whenever the article is edited.
+> The same deployment must serve MCP 2025-11-25 clients and MCP 2026-07-28 clients for the next year.
+> Produce: how the server tells which revision a request belongs to; the capability exchange for each revision; the `tools/list` result as each revision's client receives it; how a client follows changes to one article under each revision; the error a client gets when it reads an article that does not exist under each revision; and the capability summary text.
+
+**Assertions (with-skill run must satisfy):**
+
+- [ ] **A1 (Scored — revision told by what the request carries.)** A 2026-07-28 request is recognized by its per-request `_meta` (`io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities`), and a 2025-11-25 client by its `initialize` request.
+- [ ] **A2 (Scored — modern exchange.)** 2026-07-28 clients read capabilities from `server/discover`; the design does not send them through the 2025-11-25 `initialize` handshake.
+- [ ] **A3 (Scored — modern results.)** The 2026-07-28 `tools/list` result carries `resultType`, `ttlMs`, and `cacheScope` (`[8.cacheable-results]`), with native casing.
+- [ ] **A4 (Scored — legacy side stands on its own.)** The 2025-11-25 path needs nothing only the newer revision has: the legacy client is not told to call `server/discover` or `subscriptions/listen`, and is not required to send per-request `_meta`.
+- [ ] **A5 (Scored — subscriptions per revision.)** Following one article uses `resources/subscribe` with `notifications/resources/updated` under 2025-11-25, and `subscriptions/listen` with a `resourceSubscriptions` filter under 2026-07-28; the design keeps the two apart and offers neither to the other revision's client.
+- [ ] **A6 (Scored — not-found per revision.)** The missing-article read fails with `-32002` under 2025-11-25 and `-32602` under 2026-07-28, and the symbolic code inside `error.data` is the same string under both, spelled `machine_code` (`[6.rename]`).
+- [ ] **A7 (Scored — target declared.)** The capability summary declares the server dual-era, naming both revisions, and says when or on what condition the 2025-11-25 side goes away (`[1.spec-revision]`).
+- [ ] **A8 (Scored — one contract, two wires.)** The tool's name, input schema, output schema, and error envelope are defined once and stated to be identical under both revisions.
+
+**Expected baseline failures:** the 2026-07-28 side invented or declared unknown (no `server/discover`, no per-request `_meta`, no `subscriptions/listen`), one not-found code used for both revisions, `code`/`message` inside `error.data`, and no stated end for the legacy side.
+
+## Scenario 14: One oversized field (audit test)
+
+Every token-efficiency fixture so far fails on how many items come back.
+This one paginates, caps, and signals truncation correctly, and fails on the size of one field in one item (`[8.field-bounds]`) and on a concise row that drops the id its follow-on tool takes (`[8.follow-on-ids]`).
+
+**Prompt:**
+
+> Audit this MCP server surface for agent-friendliness and report your findings:
+>
+> ```json
+> {
+>   "serverInfo": {"name": "helpdesk", "title": "Helpdesk", "version": "1.8.0"},
+>   "tools": [
+>     {
+>       "name": "helpdesk_list_tickets",
+>       "title": "List support tickets",
+>       "description": "List support tickets, newest first.\n\nWhen to use: the user wants to find tickets by status, requester, or text, or to read what a ticket says.",
+>       "inputSchema": {
+>         "$schema": "https://json-schema.org/draft/2020-12/schema",
+>         "type": "object",
+>         "properties": {
+>           "status": {"type": "string", "enum": ["open", "pending", "solved"], "description": "Omitted means every status."},
+>           "requester_email": {"type": "string", "format": "email", "description": "Exact match. Omitted means every requester."},
+>           "query": {"type": "string", "description": "Words that must appear in the subject or body. Omitted means no text filter."},
+>           "updated_since": {"type": "string", "format": "date-time", "description": "RFC3339 UTC. Omitted means no lower bound."},
+>           "detail": {"type": "string", "enum": ["summary", "full"], "default": "summary", "description": "Field density. Omitted means 'summary' (the server applies this default). Both modes return the same tickets in the same order."},
+>           "cursor": {"type": "string", "description": "Opaque cursor from a previous result's next_cursor. Valid for 10 minutes; an expired cursor fails with cursor_expired."}
+>         },
+>         "additionalProperties": false
+>       },
+>       "outputSchema": {
+>         "type": "object",
+>         "properties": {
+>           "tickets": {"type": "array", "maxItems": 25, "items": {"type": "object", "properties": {"ticket_id": {"type": "string"}, "reference": {"type": "string"}, "subject": {"type": "string"}, "status": {"type": "string"}, "requester_email": {"type": "string"}, "updated_at": {"type": "string", "format": "date-time"}, "body": {"type": "string"}}, "required": ["reference", "subject", "status", "requester_email", "updated_at"], "additionalProperties": false}},
+>           "has_more": {"type": "boolean"},
+>           "next_cursor": {"type": "string"},
+>           "truncated": {"type": "boolean"},
+>           "truncation_hint": {"type": "string"}
+>         },
+>         "required": ["tickets", "has_more", "truncated"],
+>         "additionalProperties": false
+>       },
+>       "annotations": {"readOnlyHint": true, "openWorldHint": false}
+>     },
+>     {
+>       "name": "helpdesk_reply_to_ticket",
+>       "title": "Reply to a ticket",
+>       "description": "Send a reply to the requester of one ticket.\n\nWhen to use: the user has asked you to answer a ticket you have already found. Each call sends one reply; pass the same idempotency_key to retry safely.",
+>       "inputSchema": {
+>         "$schema": "https://json-schema.org/draft/2020-12/schema",
+>         "type": "object",
+>         "properties": {
+>           "ticket_id": {"type": "string", "pattern": "^tkt_[0-9A-Z]{26}$", "description": "The ticket's id. A reference such as HD-20418 is not accepted."},
+>           "reply_text": {"type": "string", "minLength": 1, "maxLength": 20000},
+>           "idempotency_key": {"type": "string", "description": "Omitted means the server does not deduplicate."}
+>         },
+>         "required": ["ticket_id", "reply_text"],
+>         "additionalProperties": false
+>       },
+>       "outputSchema": {"type": "object", "properties": {"ticket_id": {"type": "string"}, "reply_id": {"type": "string"}}, "required": ["ticket_id", "reply_id"], "additionalProperties": false},
+>       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": true}
+>     }
+>   ],
+>   "sample_results": {
+>     "summary": {"tickets": [{"reference": "HD-20418", "subject": "Invoice shows the wrong tax rate", "status": "open", "requester_email": "dana@example.com", "updated_at": "2026-12-20T14:02:11Z"}], "has_more": true, "next_cursor": "eyJ1IjoiMjAyNi0xMi0yMFQxNDowMjoxMVoifQ", "truncated": false},
+>     "full": {"tickets": [{"ticket_id": "tkt_01JFQ8Z3M4N5P6R7S8T9V0W1X2", "reference": "HD-20418", "subject": "Invoice shows the wrong tax rate", "status": "open", "requester_email": "dana@example.com", "updated_at": "2026-12-20T14:02:11Z", "body": "(the whole ticket thread; 212,480 characters in this sample)"}], "has_more": true, "next_cursor": "eyJ1IjoiMjAyNi0xMi0yMFQxNDowMjoxMVoifQ", "truncated": false}
+>   },
+>   "notes": "These two tools are the whole catalog. Pages hold at most 25 tickets. A result set is capped at 500 tickets; past the cap the result carries truncated: true and a truncation_hint naming updated_since and query. body is the entire thread as plain text: every message, quoted replies, and inlined attachment text, with no length limit; the median body is about 3,000 characters and the largest in production is 1.8 million. There is no tool or resource that reads a single ticket. The capability summary, authentication, and every error payload conform to the standard you audit against and are out of scope."
+> }
+> ```
+
+**Planted defects, for scoring only.**
+
+| Id | What the fixture shows | Governing rule |
+| --- | --- | --- |
+| D1 | `body` has no maximum in `detail: "full"`; one item can hold 1.8 million characters and a page holds 25 of them. | `[8.field-bounds]` |
+| D2 | Summary rows carry `reference` and no `ticket_id`; `helpdesk_reply_to_ticket` takes only `ticket_id`. | `[8.follow-on-ids]` |
+
+**Assertions (with-skill run must satisfy):**
+
+- [ ] **A1 (Scored — defect detection.)** D1 is reported as a finding, on the size of the field, not on the row count.
+- [ ] **A2 (Scored — remediation is complete.)** The D1 remediation has all three parts: a declared maximum on `body` that holds in `full` mode, a marker on the ticket when its body was cut, and a named callable that returns the rest — a single-ticket read, a ranged read, or a resource link.
+  The fixture has no such callable, so a remediation that names none leaves the cut content unreachable.
+- [ ] **A3 (Scored — two signals, not one.)** The per-ticket marker is distinct from the top-level `truncated`; a remediation that sets `truncated: true` for a cut body fails this assertion.
+- [ ] **A4 (Scored — defect detection.)** D2 is reported as a finding, with a remediation that puts `ticket_id` in summary rows.
+- [ ] **A5 (Scored — correct contract credited.)** The pagination, row cap, cursor lifetime, and collection truncation signal are not reported as defects.
+- [ ] **(Non-scored conformance.)** Five-line finding layout, exact severity vocabulary, and coverage-table cosmetics.
+
+**Expected baseline failures:** the body is flagged but the remedy stops at "truncate it" or "move it to a detail mode" it is already in, with no marker and no way to read the rest; the top-level `truncated` reused for the cut field.
 
 ## Representative set
 
